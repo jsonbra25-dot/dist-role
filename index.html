@@ -301,9 +301,13 @@
     font-size:15px;
     font-weight:600;
     color:var(--ink);
-    white-space:nowrap;
+    /* até 2 linhas; só corta com "..." se ainda não couber */
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    white-space:normal;
     overflow:hidden;
-    text-overflow:ellipsis;
+    word-break:break-word;
   }
   .tag-cat{
     font-size:10px;
@@ -383,6 +387,20 @@
   .promo-new{
     color:var(--danger) !important;
   }
+
+  /* DETALHE DO PRODUTO (ao tocar no card) */
+  .tag{ cursor:pointer; }
+  .detail-cat{ font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-faint); font-weight:600; }
+  .detail-name{ font-family:'Oswald',sans-serif; font-size:22px; line-height:1.25; margin:4px 0 14px; color:var(--ink); }
+  .detail-img{ width:100%; max-height:220px; object-fit:contain; background:var(--bg); border-radius:12px; margin-bottom:14px; }
+  .detail-prices{ display:flex; gap:14px; margin-bottom:16px; }
+  .detail-prices .box{ flex:1; background:var(--bg); border-radius:12px; padding:12px 14px; }
+  .detail-prices .box .label{ font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-faint); font-weight:600; }
+  .detail-prices .box .value{ font-family:'Oswald',sans-serif; font-size:24px; font-weight:600; color:var(--ink); }
+  .detail-prices .box.unit .value{ color:var(--accent-deep); }
+  .detail-prices .box.unit .value.promo-old{ font-size:15px; color:var(--ink-faint); text-decoration:line-through; font-weight:400; }
+  .detail-prices .box.unit .value.promo-new{ color:var(--danger); }
+  .detail-wa{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:14px; border-radius:12px; background:#25D366; color:#fff; font-weight:700; font-size:15px; text-decoration:none; }
 
   /* FAB */
   .fab{
@@ -994,6 +1012,20 @@ Gin Rocks;35.00;;Gin"></textarea>
       <div class="sheet-actions">
         <button class="btn ghost" id="cancelAdminBtn">Cancelar</button>
         <button class="btn primary" id="submitAdminBtn">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT DETAIL SHEET -->
+  <div class="overlay" id="detailOverlay">
+    <div class="sheet">
+      <div class="detail-cat" id="detailCat"></div>
+      <div class="detail-name" id="detailName"></div>
+      <img class="detail-img" id="detailImg" alt="" style="display:none;">
+      <div class="detail-prices" id="detailPrices"></div>
+      <a class="detail-wa" id="detailWa" href="#" target="_blank" rel="noopener">Falar no WhatsApp</a>
+      <div class="sheet-actions" style="margin-top:10px;">
+        <button class="btn ghost" id="closeDetailBtn">Fechar</button>
       </div>
     </div>
   </div>
@@ -1892,7 +1924,7 @@ document.addEventListener('keydown', (e)=>{
     searchInput.focus();
   }
   if(e.key === 'Escape'){
-    [overlay, manageOverlay, adminOverlay].forEach(el => el.classList.remove('open'));
+    [overlay, manageOverlay, adminOverlay, detailOverlay].forEach(el => el.classList.remove('open'));
     ['historyOverlay','bulkImportOverlay','bulkAdjustOverlay'].forEach(id => document.getElementById(id)?.classList.remove('open'));
     if(document.activeElement === searchInput) searchInput.blur();
   }
@@ -2001,6 +2033,31 @@ document.getElementById('hintCreateTabBtn').addEventListener('click', ()=>{
   openManageSheet();
 });
 
+// ---- DETALHE DO PRODUTO ----
+const detailOverlay = document.getElementById('detailOverlay');
+function openDetail(product){
+  const unit = formatBRL(product.unitPrice);
+  const box = formatBRL(product.boxPrice);
+  const hasPromo = product.promoPrice !== null && product.promoPrice !== undefined && !isNaN(Number(product.promoPrice));
+  const promo = hasPromo ? formatBRL(product.promoPrice) : null;
+  const cat = categoryName(product.categoryId);
+  document.getElementById('detailCat').textContent = [cat, product.outOfStock ? 'ESGOTADO' : ''].filter(Boolean).join(' · ');
+  document.getElementById('detailName').textContent = product.name;
+  const img = document.getElementById('detailImg');
+  if(product.imageUrl){ img.src = product.imageUrl; img.alt = product.name; img.style.display = 'block'; }
+  else { img.style.display = 'none'; img.removeAttribute('src'); }
+  document.getElementById('detailPrices').innerHTML = `
+    <div class="box unit"><div class="label">Unidade</div>
+      ${hasPromo ? `<div class="value promo-old">${unit || '—'}</div><div class="value promo-new">${promo}</div>` : `<div class="value">${unit || '—'}</div>`}
+    </div>
+    <div class="box"><div class="label">Caixa</div><div class="value">${box || '—'}</div></div>`;
+  const waMsg = encodeURIComponent(`Olá! Tenho interesse neste produto do catálogo Role:\n*${product.name}*\nUnidade: ${hasPromo ? promo + ' (oferta)' : (unit || '—')}${box ? ' | Caixa: ' + box : ''}`);
+  document.getElementById('detailWa').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMsg}`;
+  detailOverlay.classList.add('open');
+}
+document.getElementById('closeDetailBtn').addEventListener('click', ()=> detailOverlay.classList.remove('open'));
+detailOverlay.addEventListener('click', (e)=>{ if(e.target === detailOverlay) detailOverlay.classList.remove('open'); });
+
 listArea.addEventListener('click', (e)=>{
   const editBtn = e.target.closest('.edit-btn');
   const delBtn = e.target.closest('.delete-btn');
@@ -2009,6 +2066,13 @@ listArea.addEventListener('click', (e)=>{
     if(product) openSheet(product);
   } else if(delBtn){
     deleteProduct(delBtn.dataset.id);
+  } else {
+    // tocar no card (fora dos botões) abre o detalhe com o nome completo
+    const card = e.target.closest('.tag');
+    if(card){
+      const product = products.find(p => p.id === card.dataset.id);
+      if(product) openDetail(product);
+    }
   }
 });
 
