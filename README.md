@@ -68,7 +68,7 @@ Por causa disso, cada produto agora é salvo como um **documento individual** no
 - App instalável na tela inicial do celular (ícone próprio, abre em tela cheia)
 - Aviso de "sem internet" quando a conexão cair, e o catálogo abre offline (última versão salva) graças ao cache persistente do Firestore e ao Service Worker (`sw.js`)
 - Foto dos produtos carregada só quando aparece na tela (mais leve no celular)
-- Zoom liberado (pinça com dois dedos) e botão de compartilhar o catálogo
+- Zoom desabilitado no celular (a tela já se adapta ao aparelho)
 - Busca sempre à mão numa barra inferior no celular
 - Botão 🌙/☀️ no cabeçalho para alternar o modo escuro (começa seguindo o aparelho e lembra a escolha)
 - No computador, os produtos aparecem em grade de várias colunas

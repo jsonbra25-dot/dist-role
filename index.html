@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>DIST. ROLE</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
@@ -67,6 +67,7 @@
     position:sticky;
     top:0;
     z-index:20;
+    /* altura medida pelo JS (--header-h) para as abas e a busca não ficarem escondidas */
   }
   .brand{
     display:flex;
@@ -171,7 +172,7 @@
     background:var(--ink);
     padding:12px 0 12px 20px;
     position:sticky;
-    top:88px;
+    top:var(--header-h, 88px);
     z-index:19;
     border-bottom:1px solid rgba(255,255,255,.08);
   }
@@ -217,7 +218,8 @@
   .search-wrap{
     padding:14px 20px 8px;
     position:sticky;
-    top:140px;
+    /* fica logo abaixo das abas (altura do cabeçalho + altura das abas) */
+    top:calc(var(--header-h, 88px) + var(--tabs-h, 52px));
     background:var(--bg);
     z-index:18;
   }
@@ -700,30 +702,15 @@
   .share-fab:active{ transform:scale(.94); }
   .whatsapp-fab{ bottom:80px; }
 
-  /* Barra inferior com a busca sempre à mão no celular (item 4) */
-  .bottom-bar{
-    display:none;
-    position:fixed;
-    left:0; right:0; bottom:0;
-    background:var(--surface);
-    border-top:1px solid var(--line);
-    padding:8px 12px calc(8px + env(safe-area-inset-bottom));
-    z-index:24;
-    gap:8px;
-    align-items:center;
-  }
-  .bottom-bar .search-box{ flex:1; padding:9px 14px; }
+  /* Barra inferior removida: a busca fica no topo em todos os tamanhos */
 
-  /* No celular a busca sai do topo e vai para a barra inferior */
+  /* No celular, botões flutuantes numa barra horizontal na base */
   @media (max-width:760px){
-    .search-wrap{ display:none; }
-    .bottom-bar{ display:flex; }
-    main{ padding-bottom:180px; }
-    /* Botões flutuantes empilhados no canto direito: "+" acima, WhatsApp abaixo */
-    .fab{ bottom:152px; }
-    .whatsapp-fab{ bottom:80px; }
-    /* Compartilhar sobe e fica à esquerda do WhatsApp, sem cobrir os botões do card */
-    .share-fab{ bottom:80px; left:auto; right:86px; }
+    main{ padding-bottom:120px; }
+    /* Os três botões formam uma única barra horizontal na base */
+    .whatsapp-fab{ bottom:22px; left:22px; right:auto; }
+    .share-fab{ bottom:22px; left:auto; right:86px; }
+    .fab{ bottom:22px; left:auto; right:22px; }
   }
 
   /* Modo escuro (botão no cabeçalho). O JavaScript aplica a classe conforme a
@@ -1872,22 +1859,21 @@ themeBtn.addEventListener('click', ()=>{
   applyTheme(dark);
 });
 
-// Busca: no celular vai para a barra inferior, no computador fica no topo
-const searchWrap = document.getElementById('searchWrap');
-const searchBox = document.getElementById('searchBox');
-const bottomBar = document.createElement('div');
-bottomBar.className = 'bottom-bar';
-bottomBar.appendChild(searchBox);
-document.body.appendChild(bottomBar);
-function placeSearch(){
-  if(window.matchMedia('(max-width:760px)').matches){
-    if(searchBox.parentElement !== bottomBar) bottomBar.appendChild(searchBox);
-  } else {
-    if(searchBox.parentElement !== searchWrap) searchWrap.appendChild(searchBox);
-  }
+// Mede a altura real do cabeçalho e das abas para a rolagem grudar certo
+// em qualquer tamanho de tela (em vez de um valor fixo no CSS).
+function syncStickyHeights(){
+  const header = document.querySelector('header');
+  const tabs = document.querySelector('.tabs-wrap');
+  if(header) document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+  if(tabs) document.documentElement.style.setProperty('--tabs-h', tabs.offsetHeight + 'px');
 }
-window.addEventListener('resize', placeSearch);
-placeSearch();
+window.addEventListener('resize', syncStickyHeights);
+if('ResizeObserver' in window){
+  const ro = new ResizeObserver(syncStickyHeights);
+  ro.observe(document.querySelector('header'));
+  ro.observe(document.querySelector('.tabs-wrap'));
+}
+syncStickyHeights();
 
 // Compartilhar o catálogo (WhatsApp, e-mail, etc. do próprio celular)
 const shareBtn = document.getElementById('shareBtn');
