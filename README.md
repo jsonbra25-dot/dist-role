@@ -28,7 +28,7 @@ Este app usa o **Firebase Firestore** como banco de dados compartilhado. Antes d
 ## Publicando com GitHub + Vercel
 
 1. Crie um repositório novo no GitHub (ex: `dist-role`)
-2. Suba estes arquivos para o repositório: `index.html`, `manifest.json`, `icon-192.png`, `icon-512.png` e `README.md`
+2. Suba estes arquivos para o repositório: `index.html`, `sw.js`, `manifest.json`, `icon-192.png`, `icon-512.png` e `README.md`
 3. Acesse https://vercel.com, faça login com sua conta GitHub
 4. Clique em **Add New → Project**, selecione o repositório `dist-role`
 5. Deixe as configurações padrão (é um site estático, sem build necessário) e clique em **Deploy**
@@ -66,12 +66,23 @@ Por causa disso, cada produto agora é salvo como um **documento individual** no
 - Botão flutuante "Falar com a Role" no WhatsApp, sempre visível
 - Link para o Instagram (@role_distribuidora) no cabeçalho
 - App instalável na tela inicial do celular (ícone próprio, abre em tela cheia)
-- Aviso de "sem internet" quando a conexão cair
+- Aviso de "sem internet" quando a conexão cair, e o catálogo abre offline (última versão salva) graças ao cache persistente do Firestore e ao Service Worker (`sw.js`)
+- Foto dos produtos carregada só quando aparece na tela (mais leve no celular)
+- Zoom liberado (pinça com dois dedos) e botão de compartilhar o catálogo
+- Busca sempre à mão numa barra inferior no celular
+- Botão 🌙/☀️ no cabeçalho para alternar o modo escuro (começa seguindo o aparelho e lembra a escolha)
+- No computador, os produtos aparecem em grade de várias colunas
+
+**Novidades para administradores (extra)**
+- Marcar produto como **esgotado** (o selo "ESGOTADO" aparece no catálogo e o item vai para o fim da lista)
+- Lista do catálogo ordenada pelos produtos **mais recentes** primeiro
+- Atalhos de teclado no computador: `/` foca a busca, `Esc` fecha as janelas
 
 **Para os administradores**
 - Importação de produtos em massa (colar uma lista e cadastrar tudo de uma vez)
 - Reajuste de preços em lote por aba (ex: +5% em toda a aba Cervejas)
-- Histórico de alterações (quem cadastrou, editou, excluiu ou reajustou o quê e quando)
+- Histórico de alterações (quem cadastrou, editou, excluiu ou reajustou o quê e quando) — fica na subcoleção `role-catalog/config/history`, mantendo as 100 últimas entradas
+- Abas privadas: uma aba marcada como privada (🔒 em "Gerenciar abas") só aparece no modo administrador
 - Sessão de administrador expira automaticamente após 7 dias por segurança
 
 ### Formato para importação em massa
